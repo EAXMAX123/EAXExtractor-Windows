@@ -1,0 +1,27 @@
+{
+  "manifest_version": 3,
+  "name": "EAX提取器 · 浏览器助手",
+  "version": "0.3.3",
+  "description": "把文件交给本机 EAX提取器，查看当前标签页播放的媒体。",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAzG9IzJvkWEGk9sdkcmEiGmvVmoZS0NzgGmd7LHkGOSPAJdNCtkxs8jr+6crewcOveyVRb9pN4C7C4D3rmjCiJDO4O8D6fHPDcxS8DtfMh++OK4kbFib+ZrK69BDp2E6jeK8SLYgQc85FytiL+jxQQgvkCFIMv27XaW3FqTFmJ6S63wNFiBZBrPSBaJHK1dYHr8TJCcS8mxulu0nS+2bMbl9jWeA24ur8Vstm7KJtfHUQtA/AXd/yMgQzKi5J1f0P6OAGnVyqnAPEn7afTRfp1vv8Def/XWFcMyeeHqyOdKy0xk/Df3z8m1+akaZvccDnanojSxaZ/mp5jTNjBfMI+QIDAQAB",
+  "permissions": [
+    "downloads",
+    "storage",
+    "webRequest",
+    "contextMenus",
+    "nativeMessaging",
+    "activeTab",
+    "scripting"
+  ],
+  "host_permissions": [
+    "http://*/*",
+    "https://*/*"
+  ],
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "action": {
+    "default_popup": "popup.html"
+  }
+}

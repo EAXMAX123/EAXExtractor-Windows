@@ -1,0 +1,6 @@
+FFmpeg 9.0.2 essentials for Windows, built by Gyan Doshi, is distributed under GPL version 3 or later. EAX runs FFmpeg as a separate executable. Run tools\ffmpeg.exe -L for its license notice and -buildconf for build flags.
+
+Source release: https://ffmpeg.org/releases/ffmpeg-9.0.2.tar.xz
+Build and dependencies: https://www.gyan.dev/ffmpeg/builds/
+Binary distribution: https://pypi.org/project/imageio-ffmpeg/0.8.2/
+License: https://www.gnu.org/licenses/gpl-3.0.html

@@ -1,0 +1,9 @@
+{
+  "name": "com.eaxmax.extractor",
+  "description": "EAX提取器本机下载连接",
+  "path": "eax-browser-host.exe",
+  "type": "stdio",
+  "allowed_origins": [
+    "chrome-extension://kimfjpplaghikfnlolfdfeelllclcccp/"
+  ]
+}

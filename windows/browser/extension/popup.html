@@ -1,0 +1,9 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><title>EAX提取器</title><style>
+:root{color-scheme:light dark;accent-color:currentColor}body{background:Canvas;color:CanvasText}
+body{font:14px system-ui,sans-serif;width:345px;margin:16px;color-scheme:light dark}h1{font-size:19px}button,input{font:inherit}button{padding:5px 9px;cursor:pointer}label{display:block;margin:10px 0}input[type=text]{width:95%}small{opacity:.75}section{padding:9px 0;border-top:1px solid #8886}.row{overflow-wrap:anywhere;margin:7px 0}#status{min-height:18px}
+</style><h1>EAX提取器</h1><label><input id="enabled" type="checkbox"> 自动接管文件下载</label>
+<button id="skip">暂停接管 5 分钟</button> <button id="batch">选取本页链接</button>
+<section><b>当前网页的媒体</b><div id="media"></div></section><div id="links"></div>
+<details><summary>接管规则</summary><label>排除域名（空格分隔）<input id="excluded" type="text"></label><label>仅接管这些后缀（留空为全部）<input id="types" type="text"></label><label>最小文件大小 <input id="minMiB" type="number" min="0" value="0" style="width:55px"> MiB</label></details><p id="status" role="status"></p>
+<script type="module" src="popup.js"></script></html>

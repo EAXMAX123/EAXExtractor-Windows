@@ -3,6 +3,29 @@ import 'package:asterlink/domain/links.dart';
 import 'package:asterlink/domain/models.dart';
 
 void main() {
+  test('recognizes reordered and encoded BTIH magnet links in pasted text', () {
+    const hash = '0123456789abcdef0123456789abcdef01234567';
+    const tracker = 'https://tracker.example/announce';
+    final links = LinkParser.parse(
+      '下载【MAGNET:?dn=Demo&xt=urn%3ABTIH%3A$hash&tr=$tracker】\n'
+      'https://example.com/file.torrent?download=1',
+    );
+    expect(links.map((link) => link.kind), [LinkKind.magnet, LinkKind.torrent]);
+    final magnet = Uri.parse(links.first.url);
+    expect(magnet.queryParametersAll['xt']!.first, 'urn:btih:$hash');
+    expect(magnet.queryParameters['dn'], 'Demo');
+    expect(magnet.queryParameters['tr'], tracker);
+  });
+
+  test('does not extract a tracker from a magnet with a malformed hash', () {
+    expect(
+      LinkParser.parse(
+        'magnet:?dn=Test&xt=urn:btih:bad&tr=https://tracker.example/announce',
+      ),
+      isEmpty,
+    );
+  });
+
   test('recognizes standalone hexadecimal and base32 BT info hashes', () {
     for (final hash in [
       '0123456789abcdef0123456789abcdef01234567',

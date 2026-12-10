@@ -7,6 +7,27 @@ import 'package:asterlink/domain/models.dart';
 import 'package:asterlink/platform/clipboard_links.dart';
 
 void main() {
+  test('clipboard keeps a hybrid magnet and both trackers through replay', () {
+    const hash = '0123456789abcdef0123456789abcdef01234567';
+    final v2 = 'urn:btmh:1220${'a' * 64}';
+    final suggestion = ClipboardLinkSuggestion.fromText(
+      'magnet:?xt=$v2&dn=Demo&xt=urn:btih:$hash'
+      '&tr=https://first.example/announce&tr=udp://second.example:80/announce',
+    )!;
+    final link = suggestion.links.single;
+    expect(link.kind, LinkKind.magnet);
+    final parameters = Uri.parse(link.url).queryParametersAll;
+    expect(parameters['xt'], ['urn:btih:$hash', v2]);
+    expect(parameters['tr'], [
+      'https://first.example/announce',
+      'udp://second.example:80/announce',
+    ]);
+    expect(
+      ClipboardLinkSuggestion.fromText(suggestion.text)!.fingerprint,
+      suggestion.fingerprint,
+    );
+  });
+
   test('PikPak net clipboard replay preserves the full access password', () {
     final suggestion = ClipboardLinkSuggestion.fromText(
       r'https\://mypikpak.net/s/Share_123AbC-XyZ9876543210 访问密码：abc123',

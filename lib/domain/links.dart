@@ -23,7 +23,13 @@ class LinkParser {
     caseSensitive: false,
   );
   static final _magnets = RegExp(
-    r'magnet:\?xt=urn:btih:[A-Za-z0-9]+[^\s<>\u3000]*',
+    r'magnet:\?'
+    '$_tail',
+    caseSensitive: false,
+  );
+  static const _btihPrefix = 'urn:btih:';
+  static final _btihHash = RegExp(
+    r'^(?:[a-f0-9]{40}|[a-z2-7]{32})$',
     caseSensitive: false,
   );
   static final _fileTransfers = RegExp(
@@ -96,14 +102,11 @@ class LinkParser {
   static List<ParsedLink> parse(String text) {
     final cleaned = LinkObfuscation.cleanText(text);
     final hash = cleaned.trim();
-    if (RegExp(
-      r'^(?:[a-f0-9]{40}|[a-z2-7]{32})$',
-      caseSensitive: false,
-    ).hasMatch(hash)) {
+    if (_btihHash.hasMatch(hash)) {
       return [
         ParsedLink(
           source: text,
-          url: 'magnet:?xt=urn:btih:$hash',
+          url: 'magnet:?xt=$_btihPrefix$hash',
           kind: LinkKind.magnet,
         ),
       ];
@@ -112,6 +115,43 @@ class LinkParser {
     final command = C139Passcode.parse(text);
     if (links.isEmpty && command != null) return [command.toLink(text)];
     return links;
+  }
+
+  static String? _normalizeMagnet(String raw) {
+    final uri = Uri.tryParse(raw);
+    if (uri == null || uri.hasAuthority) return null;
+    try {
+      final parameters = uri.queryParametersAll;
+      final targets = parameters['xt'];
+      if (targets == null) return null;
+      final v1Index = targets.indexWhere(
+        (target) =>
+            target.toLowerCase().startsWith(_btihPrefix) &&
+            _btihHash.hasMatch(target.substring(_btihPrefix.length)),
+      );
+      if (v1Index < 0) return null;
+
+      final target = targets[v1Index];
+      if (v1Index == 0 && target.startsWith(_btihPrefix)) {
+        return 'magnet${raw.substring('magnet'.length)}';
+      }
+      // The native bridge checks the first xt for BTIH. Retain the other
+      // exact topics and all discovery parameters, including repeated ones.
+      return uri
+          .replace(
+            queryParameters: {
+              ...parameters,
+              'xt': [
+                '$_btihPrefix${target.substring(_btihPrefix.length)}',
+                for (var i = 0; i < targets.length; i++)
+                  if (i != v1Index) targets[i],
+              ],
+            },
+          )
+          .toString();
+    } on FormatException {
+      return null;
+    }
   }
 
   static List<ParsedLink> _parse(String text, String sourceText) {
@@ -157,13 +197,16 @@ class LinkParser {
         continue;
       }
       if (raw.toLowerCase().startsWith('magnet:')) {
-        candidates.add(
-          _LinkCandidate(
-            match.start,
-            match.start + raw.length,
-            ParsedLink(source: raw, url: raw, kind: LinkKind.magnet),
-          ),
-        );
+        final url = _normalizeMagnet(raw);
+        if (url != null) {
+          candidates.add(
+            _LinkCandidate(
+              match.start,
+              match.start + raw.length,
+              ParsedLink(source: raw, url: url, kind: LinkKind.magnet),
+            ),
+          );
+        }
         continue;
       }
       try {

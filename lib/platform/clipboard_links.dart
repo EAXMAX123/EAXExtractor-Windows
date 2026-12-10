@@ -42,11 +42,6 @@ class ClipboardLinkSuggestion {
           _ => '种子链接',
         };
 
-  static final _magnet = RegExp(
-    r'^magnet:\?xt=urn:btih:(?:[a-f0-9]{40}|[a-z2-7]{32})(?:[&#]|$)',
-    caseSensitive: false,
-  );
-
   static ClipboardLinkSuggestion? fromText(String? text) {
     // Clipboard text may be unrelated private data or a very large document.
     // Retain only supported links and their associated extraction codes.
@@ -54,9 +49,11 @@ class ClipboardLinkSuggestion {
     final links = LinkParser.parse(text)
         .where(
           (link) => switch (link.kind) {
-            LinkKind.cloudShare || LinkKind.torrent || LinkKind.ed2k => true,
+            LinkKind.cloudShare ||
+            LinkKind.torrent ||
+            LinkKind.ed2k ||
+            LinkKind.magnet => true,
             LinkKind.unsupportedCloud => link.shareId != null,
-            LinkKind.magnet => _magnet.hasMatch(link.url),
             LinkKind.direct => false,
           },
         )

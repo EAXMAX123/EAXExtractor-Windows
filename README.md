@@ -1,8 +1,8 @@
 # EAX 提取器 Windows 版
 
-适用于 Windows 10/11 x64。提供黑白桌面主题、双栏预览、下载队列和 Chrome/Edge 下载接管。当前为公开预览版。
+适用于 Windows 10/11 x64。提供黑白桌面主题、双栏预览、下载队列和 Chrome/Edge 下载接管。
 
-- [Windows 版下载与对应源码归档](https://github.com/EAXMAX123/EAXExtractor-Windows/releases/tag/v0.3.3%2B9)
+- [Windows 版下载与对应源码归档](https://github.com/EAXMAX123/EAXExtractor-Windows/releases/latest)
 - [安卓版项目](https://github.com/EAXMAX123/EAXExtractor)
 
 ## 构建
@@ -11,7 +11,7 @@
 
 安装后可在「设置 → 连接与工具」查看浏览器扩展加载说明。
 
-本仓库的客户端来自当前平台 `0.3.3+9` 发布对应的源码归档，保留 Flutter 与 Gopeed 的公共代码、依赖和测试。标签 `source-v0.3.3+9` 对应本次源码提交。
+仓库包含客户端、依赖和测试。每次发布的说明都链接到相应版本的源码标签，并附可下载的源码归档。
 
 GitHub Actions 的上游定义可在 [工作流参考](docs/upstream-workflows/) 中查阅。此公开仓库使用上述本地构建入口。
 

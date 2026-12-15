@@ -587,31 +587,38 @@ class ParsePageState extends State<ParsePage> {
     }
   }
 
-  Future<void> _showLocalMedia(ParsedLink link, Uri uri) async {
+  Future<void> _showLocalMedia(
+    ParsedLink link,
+    Uri uri, {
+    EaxMediaPreview? retryX,
+  }) async {
     focus.unfocus();
     codeFocus.unfocus();
     final generation = ++_generation;
     final token = _localMediaRequest = CancelToken();
+    final allowFxTwitter = widget.services.settings.allowFxTwitter;
     setState(() {
       working = true;
-      stage = '正在读取媒体信息…';
+      stage = retryX == null ? '正在读取媒体信息…' : '正在通过 FxTwitter 获取视频…';
       error = '';
     });
     EaxMediaPreview? result;
     try {
-      result = await (_localMedia ??= EaxLocalMedia())
-          .resolve(
-            uri,
-            cancelToken: token,
-            allowFxTwitter: widget.services.settings.allowFxTwitter,
-          )
-          .timeout(
-            const Duration(seconds: 25),
-            onTimeout: () {
-              token.cancel();
-              throw const AppException('媒体解析超时，请检查网络后重试');
-            },
-          );
+      final media = _localMedia ??= EaxLocalMedia();
+      final request = retryX == null
+          ? media.resolve(
+              uri,
+              cancelToken: token,
+              allowFxTwitter: allowFxTwitter,
+            )
+          : media.retryXWithFxTwitter(uri, retryX, cancelToken: token);
+      result = await request.timeout(
+        const Duration(seconds: 25),
+        onTimeout: () {
+          token.cancel();
+          throw const AppException('媒体解析超时，请检查网络后重试');
+        },
+      );
     } catch (failure) {
       if (_current(generation)) {
         setState(
@@ -630,16 +637,31 @@ class ParsePageState extends State<ParsePage> {
       }
     }
     if (!_current(generation) || current != link || result == null) return;
-    widget.services.rememberInBackground(link, title: result.title);
-    await _openMediaPreview(result);
+    if (retryX == null) {
+      widget.services.rememberInBackground(link, title: result.title);
+    }
+    final offerFx = retryX == null &&
+        !allowFxTwitter &&
+        result.items.isEmpty &&
+        EaxLocalMedia.isXPost(uri);
+    final retry = await _openMediaPreview(result, offerFx: offerFx);
+    if (offerFx && retry == true && _current(generation) && current == link) {
+      await _showLocalMedia(link, uri, retryX: result);
+    }
   }
 
-  Future<void> _openMediaPreview(EaxMediaPreview result) =>
-      Navigator.push<void>(
+  Future<bool?> _openMediaPreview(
+    EaxMediaPreview result, {
+    bool offerFx = false,
+  }) =>
+      Navigator.push<bool>(
         context,
         MaterialPageRoute(
-          builder: (_) => EaxMediaPreviewPage(
+          builder: (previewContext) => EaxMediaPreviewPage(
             result,
+            onTryFxTwitter: offerFx
+                ? () => Navigator.pop(previewContext, true)
+                : null,
             openBrowser: isEaxPlatform
                 ? () => _openBrowser(result.source)
                 : null,

@@ -9,7 +9,7 @@ final _xPostPath = RegExp(
 );
 final _xRelayValue = RegExp(r'\bvalue:\s*"');
 
-extension on EaxLocalMedia {
+extension EaxXMedia on EaxLocalMedia {
   Future<EaxMediaPreview> _xPost(
     Uri requested,
     CancelToken token,
@@ -58,41 +58,7 @@ extension on EaxLocalMedia {
       reason = '暂时无法访问 X 原帖，请检查网络或在 X 中打开。';
     }
 
-    if (items.isEmpty && allowFxTwitter) {
-      try {
-        final response = await _fetch(
-          Uri.https('api.fxtwitter.com', '/status/$id'),
-          const ['api.fxtwitter.com'],
-          {
-            'User-Agent': EaxLocalMedia._userAgent,
-            'Accept': 'application/json',
-          },
-          token,
-        );
-        final data = jsonDecode(response.body);
-        final tweet = data is Map && data['code'] == 200 ? data['tweet'] : null;
-        if (tweet is Map && tweet['id'] == id) {
-          final media = tweet['media'];
-          if (media is Map) {
-            final all = media['all'];
-            items = _xVideos(all is List ? all : media['videos'], index);
-            if (items.isNotEmpty) {
-              final text = tweet['text'];
-              if (text is String && text.isNotEmpty) description = text;
-            }
-          }
-        }
-      } on DioException catch (error) {
-        if (CancelToken.isCancel(error)) rethrow;
-      } on FormatException {
-        // A failed fallback leaves the original X availability message.
-      }
-      if (items.isEmpty) reason += 'FxTwitter 也未返回可下载的视频。';
-    } else if (items.isEmpty) {
-      reason += '可在「设置 → 更多设置」开启 FxTwitter，作为备用解析来源。';
-    }
-
-    return EaxMediaPreview(
+    final preview = EaxMediaPreview(
       page,
       title?.isNotEmpty == true ? title! : 'X 帖子 $id',
       description: description,
@@ -100,6 +66,70 @@ extension on EaxLocalMedia {
       items: items,
       headers: headers,
       unavailableReason: items.isEmpty ? reason : null,
+    );
+    if (items.isEmpty && allowFxTwitter) {
+      return retryXWithFxTwitter(requested, preview, cancelToken: token);
+    }
+    return preview;
+  }
+
+  // The canonical page omits /video/N. Keep the selection from the original
+  // link locally and send only the post ID to the optional provider.
+  Future<EaxMediaPreview> retryXWithFxTwitter(
+    Uri requested,
+    EaxMediaPreview previous, {
+    CancelToken? cancelToken,
+  }) async {
+    final match = _xPostPath.firstMatch(requested.path);
+    if (match == null ||
+        !EaxLocalMedia.isXPost(requested) ||
+        previous.source != Uri.https('x.com', '/${match[1]}') ||
+        previous.items.isNotEmpty) {
+      throw ArgumentError('只能重试当前未取得视频的 X 帖子');
+    }
+    final id = match[2]!;
+    final index = int.tryParse(match[4] ?? '');
+    var failure = 'FxTwitter 也未返回可下载的视频。';
+    try {
+      final response = await _fetch(
+        Uri.https('api.fxtwitter.com', '/status/$id'),
+        const ['api.fxtwitter.com'],
+        {'User-Agent': EaxLocalMedia._userAgent, 'Accept': 'application/json'},
+        cancelToken ?? CancelToken(),
+      );
+      final data = jsonDecode(response.body);
+      final tweet = data is Map && data['code'] == 200 ? data['tweet'] : null;
+      if (tweet is Map && tweet['id'] == id) {
+        final media = tweet['media'];
+        if (media is Map) {
+          final all = media['all'];
+          final items = _xVideos(all is List ? all : media['videos'], index);
+          if (items.isNotEmpty) {
+            final text = tweet['text'];
+            return EaxMediaPreview(
+              previous.source,
+              previous.title,
+              description: text is String && text.isNotEmpty
+                  ? text
+                  : previous.description,
+              items: items,
+              headers: previous.headers,
+            );
+          }
+        }
+      }
+    } on DioException catch (error) {
+      if (CancelToken.isCancel(error)) rethrow;
+      failure = '暂时无法连接 FxTwitter，请稍后重试。';
+    } on FormatException {
+      failure = 'FxTwitter 返回了无法识别的内容，请稍后重试。';
+    }
+    return EaxMediaPreview(
+      previous.source,
+      previous.title,
+      description: previous.description,
+      headers: previous.headers,
+      unavailableReason: '${previous.unavailableReason ?? ''}$failure',
     );
   }
 }

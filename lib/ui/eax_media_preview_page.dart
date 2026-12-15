@@ -9,12 +9,14 @@ class EaxMediaPreviewPage extends StatelessWidget {
     required this.play,
     required this.download,
     this.openBrowser,
+    this.onTryFxTwitter,
   });
 
   final EaxMediaPreview preview;
   final Future<void> Function(BuildContext, EaxMediaItem) play;
   final Future<void> Function(BuildContext, EaxMediaItem) download;
   final VoidCallback? openBrowser;
+  final VoidCallback? onTryFxTwitter;
 
   @override
   Widget build(BuildContext context) {
@@ -78,6 +80,18 @@ class EaxMediaPreviewPage extends StatelessWidget {
                   preview.unavailableReason ?? '可用的标题、封面和简介已显示在这里。',
                 ),
               ),
+            if (preview.items.isEmpty && onTryFxTwitter != null) ...[
+              Text(
+                '使用第三方解析会将这条帖子的 ID 发给 FxTwitter。视频仍从 X 下载，不会更改设置。',
+                style: TextStyle(color: colors.onSurfaceVariant),
+              ),
+              const SizedBox(height: 12),
+              FilledButton.icon(
+                onPressed: onTryFxTwitter,
+                icon: const Icon(Icons.refresh),
+                label: const Text('仅本次使用 FxTwitter'),
+              ),
+            ],
             if (preview.items.isEmpty && openBrowser != null)
               OutlinedButton.icon(
                 onPressed: openBrowser,
